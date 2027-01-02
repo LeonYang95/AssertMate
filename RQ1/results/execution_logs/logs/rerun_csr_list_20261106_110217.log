@@ -1,0 +1,30 @@
+==================================================
+▶️  Starting parallel pipeline with CSR list tracking
+==================================================
+Timestamp: Fri Nov  6 11:02:17 America 2026
+Project Root: /data/yanglin/gitrepos/DiffOracle
+UT Project Root: /data/yanglin/UTGen_LLM
+Output suffix: _csr_list
+Log file: /data/yanglin/gitrepos/DiffOracle/rerun_csr_list_20261106_110217.log
+Parallel JSONL: 2 files at once
+Parallel Runs: 1 runs at once
+==================================================
+
+Starting runs 1 to 1 with parallelism=1
+
+==================================================
+▶️  Run 1/5
+==================================================
+📁 Output directory: /data/yanglin/gitrepos/DiffOracle/results/result_rerun_multi_1_csr_list
+
+📋 Copying existing inference results from result_rerun_multi_1...
+  Copied: first_round_multiple_responses-NaiveGenerator-results.jsonl
+  Copied: first_round_multiple_responses-RAGGenerator-results.jsonl
+  Copied: first_round_multiple_responses-FourStepCoTGenerator-results.jsonl
+  Copied: verdict_final-multiple-results-with-confidence-individual-reranked.jsonl
+✅ Inference results copied
+
+⏳ [Step 2/2] Running UTExecutor (parallel: 2)...
+  Processing 4 files with parallelism=2
+  Chunk 1: first_round_multiple_responses-NaiveGenerator-results.jsonl first_round_multiple_responses-RAGGenerator-results.jsonl
+  Chunk 2: first_round_multiple_responses-FourStepCoTGenerator-results.jsonl verdict_final-multiple-results-with-confidence-individual-reranked.jsonl

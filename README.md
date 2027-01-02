@@ -1,69 +1,73 @@
 # AssertMate
 
-AssertMate is an implementation of *Agent-Based Test Assertion Generation via Diverse
-Perspective Aggregation* and integration with test-generation tool, EvoSuite.
+Replication package for *Agent-Based Test Assertion Generation via Diverse Perspective Aggregation*.
 
-## Repository layout
-Top-level folders and a short description of each:
+[AssertMate/](AssertMate/) contains the shared implementation of the actual value constructor (ActVCon), the expected value generator (EVGen), and the Judge. The [prompt templates](https://github.com/LeonYang95/AssertMate/tree/main/assets) cover CGA, RAGA, CoTA, and the Judge.
 
-- `as_gen_integration/` — Integration tooling and scripts that use EvoSuite to generate tests; includes test-generation, execution helpers, and related configuration.
-- `assert_mate/` — source code to get AssertMate result.
-- `UTGen_LLM/` — Defects4j unit test generation project. 
-- `data/` — Datasets and inputs used by experiments.
+| Experiment | Inputs | What to reproduce |
+| --- | --- | --- |
+| [RQ1 — Effectiveness comparison](RQ1/README.md) | Human-written test prefixes | Compare AssertMate with EditAS, TOGLL, RetriGen, and ChatAssert\*. |
+| [RQ2 — Integration with EvoSuite](RQ2/README.md) | EvoSuite-generated test prefixes | Evaluate generated assertions against real bugs and mutants. |
+| [RQ3 — Ablation study](RQ3/README.md) | Human-written test prefixes and RQ1 predictions | Compare individual agents, Voting, Debate, and the Judge. |
+| [Supplementary analyses](supplementary_analysis/README.md) | Human-written test prefixes and saved executions | Check bug-level sensitivity, probability-based reranking, and single-perspective variants. |
 
-## Prompt Templates
-The following figures illustrate the prompt templates used by the four agents in AssertMate, each responsible for a distinct subtask in multi-agent assertion generation.
+Each RQ has a script guide in its README, runnable code in `scripts/`, and saved predictions and reports in `results/`. Run commands from the repository root.
 
-<img src="assets/CGA.png" alt="示意图" width="800"/>
-<img src="assets/CoTA.png" alt="示意图" width="800"/>
-<img src="assets/RAGA.png" alt="示意图" width="800"/>
-<img src="assets/Judge.png" alt="示意图" width="800"/>
+## Prepare the data and reproduce saved results
 
+Use Linux with Python 3.10–3.12, Bash, GNU coreutils, tar, and xz. The following commands need only the Python standard library and the bundled data.
 
-## Quick start
-1. Install Python 3.10 (recommended) and create a virtual environment.
-2. Install dependencies:
-```
-  pip install -r requirements.txt
-```
-3. Set up the Defects4J environment following the official guide:
-   https://github.com/rjust/defects4j
-4. Set up Configuration: Global or component-specific configuration is stored under each component's `config/` directory or `config.py` files. Always copy example configs where indicated and adjust absolute/relative paths before running.
-
-
-### RQ1
-1. Generate test cases: 
-```
-python UTGen_LLM/utils/UTMapper.py
-```
-2. Generate assertions using AssertMate use `assert_mate/scripts/first_round_speak_up.py`.
-3. Execute tests:
-```
-python UTGen_LLM/utils/UTExecutor.py
-```
-### RQ2
-
-1. Generate test cases: 
-```
-python as_gen_integration/scripts/evosuite_generator.py
-```
-2. Generate assertions using AssertMate use `assert_mate/scripts/first_round_speak_up.py`. 
-
-3. Execute tests:
-```
-python as_gen_integration/scripts/evosuite_executor.py
+```bash
+bash unpack_inputs.sh
+python3 RQ1/scripts/summarize_results.py --baselines
+python3 RQ2/scripts/run_rq2.py stats
+python3 RQ3/scripts/compare.py
 ```
 
-### RQ3
+[unpack_inputs.sh](unpack_inputs.sh) restores the inputs, predictions, and execution reports. Each result archive extracts into a folder of the same name beside the archive. Each input pairs a focal method (FM) with a test prefix (TP).
 
-Ablation and agent collaboration experiments.
+| Prepared dataset | Used by | Construction scripts |
+| --- | --- | --- |
+| [667 human-written FM–TP pairs](datasets/human_written_prefixes/) | RQ1 and RQ3 | [RQ1 data preparation](RQ1/scripts/data_preparation/) |
+| [2,203 EvoSuite-generated FM–TP pairs](datasets/evosuite_prefixes/) | RQ2 | [RQ2 data preparation](RQ2/scripts/data_preparation/) |
 
-1. Single-agent experiments: 
-Evaluate each agent (CGA, RAGA, or CoTA) individually.
+## Set up new runs
 
-2. Debate strategy:
+Install the Python dependencies for inference, test execution, and additional statistical analyses.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
-python assert_mate/scripts/Debate.py.
+
+### Defects4J
+
+To execute Java tests, install JDK 8, Git, Subversion, Perl 5, and cpanminus. Set `JAVA_HOME` to your JDK directory and use a dedicated writable directory for the project checkouts. Initialize [Defects4J v2.1.0](https://github.com/rjust/defects4j/tree/v2.1.0) once.
+
+```bash
+export JAVA_HOME=/path/to/jdk8
+export D4J_HOME="$HOME/tools/defects4j-2.1.0"
+export D4J_PROJECTS="$HOME/work/defects4j-projects"
+export PATH="$JAVA_HOME/bin:$D4J_HOME/framework/bin:$PATH"
+export TZ=America/Los_Angeles
+
+git clone --branch v2.1.0 --single-branch https://github.com/rjust/defects4j.git "$D4J_HOME"
+(cd "$D4J_HOME" && cpanm --installdeps . && ./init.sh)
+defects4j info -p Lang
 ```
-3. Voting strategy:
-Combine outputs from multiple agents by majority vote; the assertion appearing most frequently among agents is selected.
+
+If you install Perl modules locally, include their `lib/perl5` directory in `PERL5LIB`. RQ1 and RQ3 share fixed and buggy checkouts under `D4J_PROJECTS`. RQ2 uses the bundled EvoSuite 1.1.0 JAR. The [single-perspective experiment](supplementary_analysis/README.md) checks for a separate Defects4J v2.0.1 installation.
+
+### Model configuration
+
+For new predictions, serve DeepSeek-Coder-7B-Instruct on an OpenAI-compatible endpoint with chat and text completions, multiple candidates, token log probabilities, and sampling seeds. Use the server's model ID and a matching local tokenizer with its chat template.
+
+```bash
+export ASSERTMATE_BASE_URL=http://127.0.0.1:8000/v1
+export ASSERTMATE_MODEL=deepseek-coder-7b-instruct
+export ASSERTMATE_TOKENIZER=/path/to/tokenizer
+export ASSERTMATE_API_KEY=EMPTY
+```
+
+Replace `EMPTY` if your server requires authentication. Follow each experiment's guide to generate new predictions under `runs/` or to evaluate saved predictions without a model server.

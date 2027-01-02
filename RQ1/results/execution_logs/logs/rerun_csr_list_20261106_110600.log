@@ -1,0 +1,46 @@
+==================================================
+▶️  Starting parallel pipeline with CSR list tracking
+==================================================
+Timestamp: Fri Nov  6 11:06:00 America 2026
+Project Root: /data/yanglin/gitrepos/DiffOracle
+UT Project Root: /data/yanglin/UTGen_LLM
+Output suffix: _csr_list
+Log file: /data/yanglin/gitrepos/DiffOracle/rerun_csr_list_20261106_110600.log
+Parallel JSONL: 2 files at once
+Parallel Runs: 1 runs at once
+==================================================
+
+Starting runs 1 to 1 with parallelism=1
+
+==================================================
+▶️  Run 1/5
+==================================================
+📁 Output directory: /data/yanglin/gitrepos/DiffOracle/results/result_rerun_multi_1_csr_list
+
+📋 Copying existing inference results from result_rerun_multi_1...
+  Copied: first_round_multiple_responses-NaiveGenerator-results.jsonl (first 5 cases)
+  Copied: first_round_multiple_responses-RAGGenerator-results.jsonl (first 5 cases)
+  Copied: first_round_multiple_responses-FourStepCoTGenerator-results.jsonl (first 5 cases)
+  Copied: verdict_final-multiple-results-with-confidence-individual-reranked.jsonl (first 5 cases)
+✅ Inference results copied (TEST MODE: 5 cases per file)
+
+⏳ [Step 2/2] Running UTExecutor (parallel: 2)...
+  Processing 4 files with parallelism=2
+  Chunk 1: first_round_multiple_responses-NaiveGenerator-results.jsonl first_round_multiple_responses-RAGGenerator-results.jsonl
+  Chunk 2: first_round_multiple_responses-FourStepCoTGenerator-results.jsonl verdict_final-multiple-results-with-confidence-individual-reranked.jsonl
+✅ Step 2 completed
+
+🎉 Run 1/5 completed successfully!
+✅ Run 1 completed
+
+==================================================
+🎉 All runs completed successfully!
+==================================================
+
+Output directories:
+  - /data/yanglin/gitrepos/DiffOracle/results/result_rerun_multi_1_csr_list
+
+Log files:
+  - Main: /data/yanglin/gitrepos/DiffOracle/rerun_csr_list_20261106_110600.log
+  - Run 1: /data/yanglin/gitrepos/DiffOracle/rerun_csr_list_run_1.log
+

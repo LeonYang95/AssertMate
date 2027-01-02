@@ -174,3 +174,17 @@ cython_debug/
 .pypirc
 logs
 resources
+
+__pycache__/
+*.pyc
+.DS_Store
+/.venv/
+/runs/
+/datasets/human_written_prefixes/defects4j_all_uts.jsonl
+/datasets/human_written_prefixes/evaluation/defects4j_inputs_with_candidates.jsonl
+/RQ1/results/rq1_effectiveness/
+/datasets/evosuite_prefixes/evosuite_generation_normal_inputs.jsonl
+/RQ2/scripts/evosuite_integration/resources/integration_llm_base_uts_v2.jsonl
+/RQ2/results/rq2_evosuite_baselines/
+/RQ2/results/repeated_runs/rq2_assertmate_run_*/
+/RQ3/results/rq3_single_agents_and_voting/

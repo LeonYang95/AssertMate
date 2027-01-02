@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Re-run RQ2 AssertMate mutation testing with the original remove-and-retry
+# loop.  ``run_mutation.pl`` aborts on the first non-compiling suite; the RQ2
+# scripts used to remove the offending tarball and retry until the project
+# finished.  This driver reproduces that behaviour for the repeated runs.
+#
+# Usage:
+#   bash run_rq2_mutation_rerun.sh
+#   N=4 PROJECTS="Math Lang" bash run_rq2_mutation_rerun.sh
+#
+# It reuses the suites and execution-report directories produced by
+# run_rq2_assertmate_repeated.sh.  It removes failing suite tarballs, so run it
+# only after bug detection has finished for the same run.
+
+set -uo pipefail
+
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY="${PY:-/data/yanglin/conda/miniconda3/envs/vllm-cu128/bin/python}"
+BASE="${BASE:-$PROJECT_ROOT/../../results/repeated_runs}"
+N="${N:-4}"
+START="${START:-0}"
+DEFAULT_PROJECTS="Cli Closure Codec Collections Compress Csv Jsoup Lang Math Mockito Time"
+MAX_RETRIES="${MAX_RETRIES:-500}"
+
+export JAVA_HOME="${JAVA_HOME:-/data/yanglin/huyanglin/jdk1.8.0_242}"
+export PATH="$JAVA_HOME/bin:/data/yanglin/data/defects4j/framework/bin:$PATH"
+export GIT_CONFIG_GLOBAL="${GIT_CONFIG_GLOBAL:-$BASE/git-safe.config}"
+export GIT_CONFIG_COUNT=1
+export GIT_CONFIG_KEY_0="safe.directory"
+export GIT_CONFIG_VALUE_0="*"
+export PERL5LIB="/data/yanglin/conda/perl5/root/usr/lib/x86_64-linux-gnu/perl5/5.38:/data/yanglin/conda/perl5/root/usr/share/perl5${PERL5LIB:+:$PERL5LIB}"
+
+for i in $(seq "$START" "$N"); do
+    RUN_DIR="$BASE/rq2_assertmate_run_$i"
+    RUN_PROJECTS="${PROJECTS:-$DEFAULT_PROJECTS}"
+    SUITE_DIR="$RUN_DIR/evosuite-test-suites/assertmate"
+    REPORT_DIR="$RUN_DIR/execution-reports/assertmate"
+    METHOD_DIR=assertmate
+    if [ "$i" = 0 ]; then
+        RUN_PROJECTS="${PROJECTS:-Chart $DEFAULT_PROJECTS}"
+        SUITE_DIR="$RUN_DIR/evosuite-test-suites/our"
+        REPORT_DIR="$RUN_DIR/execution-reports/integrated"
+        METHOD_DIR=integrated
+    fi
+    if [ ! -d "$SUITE_DIR" ]; then
+        echo "[skip] run $i has no suite dir: $SUITE_DIR"
+        continue
+    fi
+
+    echo "============================================================"
+    echo "Mutation rerun: run $i/$N"
+    echo "============================================================"
+
+    for project in $RUN_PROJECTS; do
+        echo "[mutation] run $i / $project"
+        mkdir -p "$REPORT_DIR/$project"
+        # Keep the partial CSV for diagnosis.
+        if [ -f "$REPORT_DIR/$project/mutation" ]; then
+            cp "$REPORT_DIR/$project/mutation" "$REPORT_DIR/$project/mutation.partial"
+        fi
+
+        attempt=0
+        while :; do
+            attempt=$((attempt + 1))
+            if [ "$attempt" -gt "$MAX_RETRIES" ]; then
+                echo "[warn] run $i / $project exceeded $MAX_RETRIES retries; stopping"
+                break
+            fi
+
+            OUT=$(run_mutation.pl \
+                -p "$project" \
+                -d "$SUITE_DIR" \
+                -o "$REPORT_DIR/$project" 2>&1)
+            rc=$?
+            if [ "$rc" -eq 0 ]; then
+                echo "[ok] run $i / $project finished (attempt $attempt)"
+                break
+            fi
+
+            failed_suite=$(printf '%s\n' "$OUT" | grep 'Executing test suite:' | tail -1 | awk '{print $NF}')
+            if [ -z "${failed_suite:-}" ]; then
+                echo "[warn] run $i / $project failed without a suite name (attempt $attempt); stopping"
+                break
+            fi
+            suite_path="$SUITE_DIR/$failed_suite"
+            if [ ! -f "$suite_path" ]; then
+                echo "[warn] run $i / $project: missing failing suite $suite_path; stopping"
+                break
+            fi
+            echo "[retry] run $i / $project: removing $failed_suite"
+            rm -f "$suite_path"
+        done
+    done
+
+    # Re-aggregate this run after mutation is complete.
+    "$PY" "$PROJECT_ROOT/scripts/rq2_aggregate_runs.py" \
+        --reports_base "$REPORT_DIR/.." \
+        --method_dir "$METHOD_DIR" \
+        --projects "$RUN_PROJECTS" \
+        --output "$RUN_DIR/metrics.json"
+done
+
+echo "All requested mutation reruns finished."
